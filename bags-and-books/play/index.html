@@ -2913,7 +2913,7 @@ function openTable(m){
     const r=v.querySelector('#tRules'); if(r) r.onclick=()=>{v.remove();rulesSheet(()=>openTable(m));};
     v.querySelector('#tJoin').onclick=()=>{
       if(PROFILE.coins<stake) return;
-      PROFILE.coins-=stake; saveProfile(); audio(); v.remove();
+      PROFILE.coins-=stake; WAL.stake+=stake; saveProfile(); audio(); v.remove();
       startTable({mode,target,stake:tour?0:stake,tour:tour?1:0,real:!tour&&real});
     };
   };
@@ -4002,7 +4002,7 @@ async function startSocial(){
     else if(s.data().uid!==FB.uid){ const old=PROFILE.handle; PROFILE.handle=null; saveProfile(); SOC.started=false;
       toast(`@${old} is linked to another phone. Pick a username for this one.`,4200); onboard(); return; }
   }catch(e){console.warn(e);}
-  listenInvites(); presence(); collectInbox();
+  listenInvites(); presence(); collectInbox(); walFlush();
   if(!PROFILE.looked){ const askL=()=>{ if(PROFILE.looked) return; if(ONL.on||document.querySelector('.veil')) return setTimeout(askL,8000); lookSheet(); }; setTimeout(askL,1200); }
   if(!PROFILE.pinOn) srvPin('has').then(r=>{
     if(r.has){ PROFILE.pinOn=true; saveProfile(); cloudSave(true); return; }
@@ -4059,6 +4059,41 @@ async function cloudLoad(){
   catch(e){console.warn(e);}
 }
 {const sp=saveProfile; saveProfile=function(){sp(); if(PROFILE.linked||PROFILE.pinOn) cloudSave();};}
+
+/* ---------- coin wallet: the game server keeps the real balance ----------
+   The phone shows coins straight away and tells the server what it earned or spent since last
+   time; the server's answer is the balance that counts. Buy-ins and winnings happen on the server. */
+const WAL={uid:null,shown:PROFILE.coins|0,d:0,stake:0,ready:false,busy:false,mute:false,t:null};
+try{ const q=JSON.parse(localStorage.getItem('bb-wal')||'null'); if(q){ WAL.uid=q.uid||null; WAL.d=q.d|0; WAL.stake=q.stake|0; } }catch(e){}
+function walKeep(){ try{ localStorage.setItem('bb-wal',JSON.stringify({uid:WAL.uid,d:WAL.d,stake:WAL.stake})); }catch(e){} }
+function walTrack(){
+  const c=PROFILE.coins|0; if(WAL.mute){ WAL.shown=c; return; }
+  const dd=c-WAL.shown; if(!dd) return; WAL.d+=dd; WAL.shown=c; walKeep(); walSoon();
+}
+function walSoon(){ clearTimeout(WAL.t); WAL.t=setTimeout(walFlush,1200); }
+async function walCall(body){ const t=await FB.auth.currentUser.getIdToken();
+  return fetch(SRV_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(Object.assign({act:'wal'},body))}).then(r=>r.json()); }
+function walApply(coins){ const c=Math.max(0,(coins|0)+WAL.d); WAL.ready=true;
+  if(c!==(PROFILE.coins|0)){ WAL.mute=true; PROFILE.coins=c; saveProfile(); WAL.mute=false; refreshMeta(); } WAL.shown=c; }
+async function walFlush(){
+  if(WAL.busy||PREVIEW||!FB||!FB.auth||!FB.auth.currentUser) return; WAL.busy=true;
+  try{
+    if(WAL.uid!==FB.uid){ WAL.uid=FB.uid; WAL.d=0; WAL.stake=0; WAL.ready=false; walKeep(); }
+    let r=null;
+    if(!WAL.ready){ r=await walCall({op:'get',init:PROFILE.coins|0}); if(r&&r.ok&&r.moved!=null){ WAL.d=0; WAL.stake=0; walKeep(); } }
+    else if(WAL.d){ const d=WAL.d, stake=WAL.stake; WAL.d=0; WAL.stake=0; walKeep();
+      r=await walCall({op:'sync',d,stake});
+      if(!r||!r.ok){ WAL.d+=d; WAL.stake+=stake; walKeep(); r=null; }
+      else if(r.short) toast('Your coins were updated from the game server.',2600);
+      else if(r.capped) toast('You reached today’s coin limit for practice games. Online games and tournaments still pay.',3800); }
+    if(r&&r.ok) walApply(r.coins);
+  }catch(e){ console.warn('wallet',e); }
+  WAL.busy=false; if(WAL.d&&WAL.ready) walSoon();
+}
+async function walRefresh(){ WAL.ready=false; await walFlush(); }
+{const sp=saveProfile; saveProfile=function(){sp(); try{walTrack();}catch(e){}};}
+/* a cloud save or a new player id replaces the coin count: take the server's word, not the difference */
+{const cl=cloudLoad; cloudLoad=async function(){ WAL.mute=true; try{ return await cl.apply(this,arguments); } finally { WAL.mute=false; WAL.shown=PROFILE.coins|0; WAL.d=0; WAL.stake=0; walKeep(); walRefresh(); } };}
 
 /* ---------- friends + invites ---------- */
 function friendsList(){return PROFILE.friends||(PROFILE.friends=[]);}
@@ -4204,12 +4239,13 @@ async function srvTour(b){ try{ if(!await connect()) return {err:'offline'}; con
 /* tournament winnings land in your inbox; collect them when the app opens */
 async function collectInbox(){
   if(!FB) return; const {F,db}=FB;
-  try{ const s=await F.getDocs(F.collection(db,'users',FB.uid,'inbox'));
-    s.forEach(d=>{ const x=d.data(), c=Math.max(0,Math.min(5e6,x.coins|0)), T=TOUR_TIERS.find(t=>t.k===x.tier);
-      PROFILE.coins+=c; if(x.place<=3) PROFILE.wkBadge={place:x.place,tier:x.tier,until:Date.now()+7*864e5};
-      saveProfile(); refreshMeta(); chime(true);
-      toast(`🏆 ${T?T.n:'Tournament'}: you finished #${x.place} and won ${fmt(c)} coins!`,4200);
-      F.deleteDoc(d.ref).catch(()=>{}); });
+  try{ const s=await F.getDocs(F.collection(db,'users',FB.uid,'inbox')); if(s.empty) return;
+    await walFlush();
+    const r=await walCall({op:'collect'}); if(!r||!r.ok) return;
+    (r.items||[]).forEach(x=>{ const c=x.coins|0, T=TOUR_TIERS.find(t=>t.k===x.tier);
+      if(x.place<=3) PROFILE.wkBadge={place:x.place,tier:x.tier,until:Date.now()+7*864e5};
+      chime(true); toast(`🏆 ${T?T.n:'Tournament'}: you finished #${x.place} and won ${fmt(c)} coins!`,4200); });
+    walApply(r.coins);
   }catch(e){ console.warn('inbox',e); }
 }
 function tourSheet(){
@@ -4251,10 +4287,11 @@ function tourEnter(t,week,done){
     <button class="btn" id="teGo">Pay ${fmt(t.buy)} and enter</button><button class="btn ghost" id="teNo">Not now</button>`,{mid:true});
   v.querySelector('#teNo').onclick=()=>v.remove();
   v.querySelector('#teGo').onclick=async()=>{ const b=v.querySelector('#teGo'); b.disabled=true; b.textContent='Entering…';
-    PROFILE.coins-=t.buy; saveProfile(); refreshMeta();
+    await walFlush();
     const r=await srvTour({op:'join',tier:t.k,n:PROFILE.handle||PROFILE.name});
-    if(!r.ok){ if(r.err!=='already'){ PROFILE.coins+=t.buy; saveProfile(); refreshMeta(); }
-      toast(r.err==='already'?'You’re already in this one.':r.err==='closed'?'The tournament is closed until Friday.':'Couldn’t enter. Your coins are back.',3000); v.remove(); done(); return; }
+    if(!r.ok){ if(typeof r.coins==='number') walApply(r.coins); else if(r.err==='wallet') walRefresh();
+      toast(r.err==='already'?'You’re already in this one.':r.err==='closed'?'The tournament is closed until Friday.':r.err==='coins'?`You need ${fmt(t.buy)} coins for ${t.n}.`:'Couldn’t enter. No coins were taken.',3000); v.remove(); done(); return; }
+    walApply(r.coins);
     v.remove(); chime(true); toast(`You’re in ${t.n}. Good luck! 🚩`,2600); done(); };
 }
 async function tourBoard(t,week,doc){
