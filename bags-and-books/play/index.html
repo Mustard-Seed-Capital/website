@@ -2465,7 +2465,7 @@ function chatSheet(){
   const list=seasonLines().concat(realOn()?QUICK_REAL:[],QUICK,owns('talk:cookout')?QUICK_EXTRA:[]);
   const v=sheet(`<h2>Talk your talk</h2><p class="lede">Type your own or tap a quick line. The whole table sees it.</p>
     <div class="chatin"><input id="chT" maxlength="60" placeholder="Say something…" autocomplete="off" enterkeyhint="send" aria-label="Chat message"><button class="btn sm" id="chGo">Send</button></div>
-    <div class="chhint" id="chH">Keep it friendly. Cussing, slurs and links are blocked.</div>
+    <div class="chhint" id="chH">Everyone at the table sees this, so keep private details out. Cussing, slurs and links are blocked.</div>
     <div class="phr">${list.map((q,i)=>`<button data-i="${i}">${esc(q)}</button>`).join('')}${owns('talk:cookout')?'':'<button data-shop>🔒 Cookout Talk pack · 600 coins</button>'}</div>
     <div class="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       <p><b>Live voice chat</b> is coming to online tables: push-to-talk to the whole table or partner-only, plus one-tap mute and report on every player.</p></div>`);
@@ -3124,7 +3124,7 @@ function playerActions(p){
       el.innerHTML=!B||!B.g?'New here: no online games yet.':`<span><b>${B.g}</b> games</span><span><b>${pct(B.w,B.g)}</b> wins</span><span><b>${pct(B.ex,B.bd)}</b> bid exact</span><span><b>${pct(B.nm,B.nt)}</b> nil</span><span class="wl sm">${(B.last||'').slice(0,5).split('').map(c=>`<i class="${c==='W'?'w':'l'}">${c}</i>`).join('')}</span>`; }); }
   v.querySelector('#pMute').onclick=()=>{if(muted)MUTED.delete(p);else MUTED.add(p);toast(muted?`${name} unmuted`:`${name} muted. You won’t see their chat.`);v.remove();};
   v.querySelector('#pBlock').onclick=()=>{let b=PROFILE.blocked||[]; b=blocked?b.filter(n=>n!==name):b.concat(name); PROFILE.blocked=b; saveProfile();
-    toast(blocked?`${name} unblocked`:`${name} blocked. You won’t be seated with them online.`);v.remove();};
+    toast(blocked?`${name} unblocked`:`${name} blocked. You won’t see their chat, and quick play won’t pick their table.`);v.remove();};
   v.querySelector('#pReport').onclick=()=>{v.querySelector('#rep').hidden=false;};
   v.querySelector('#pSend').onclick=()=>{v.remove();toast('Report sent. A person reviews every report, usually within 24 hours.',3500);};
 }
@@ -3171,7 +3171,7 @@ function openShop(){
       <ul><li>No ads, ever</li><li>Double daily bonus coins</li><li>Exclusive Gold Room table and gold name</li><li>A fourth daily mission</li><li>2 badge shields per season</li></ul>
       <button class="btn" disabled style="opacity:.6">Coming in the App Store version</button></div>
     <h4>Coin packs</h4>
-    <div class="packs"><div class="pack"><b>1,000</b><span>$0.99</span></div><div class="pack"><em>Most popular</em><b>6,500</b><span>$4.99</span></div><div class="pack"><em>Best value</em><b>15,000</b><span>$9.99</span></div></div>
+    <div class="packs"><div class="pack"><b>1,000</b><span>$0.99</span></div><div class="pack"><b>6,500</b><span>$4.99</span></div><div class="pack"><em>Best value</em><b>15,000</b><span>$9.99</span></div></div>
     <p class="fine">Test version: nothing here charges real money. Coins can’t be cashed out, traded or sent to other players.</p>`);
   v.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
     const it=SHOP.find(x=>x.id===b.dataset.buy); if(PROFILE.coins<it.price) return;
@@ -4537,8 +4537,7 @@ setTimeout(()=>{
   else startSocial();
 },400);
 </script>
-
-
-
+<script src="legal.js"></script>
+<script src="a11y.js"></script>
 </body>
 </html>
