@@ -39,6 +39,8 @@ p,li{max-width:68ch}
 .felt{background:radial-gradient(ellipse at 50% 30%,#2a8a5b,#14563a 50%,#0b2c1f);color:#f2ecdd}
 .felt .wrap{padding-block:56px}
 .felt .eyebrow{color:var(--brass)}
+.legal .eyebrow{color:#80590a}
+@media (prefers-color-scheme:dark){.legal .eyebrow{color:var(--seed)}}
 .felt .lede{color:#cfe0d4}
 .felt .btn{background:linear-gradient(180deg,#ffe39a,#d6b062 55%,#9c7c3f);color:#1d1407}
 .felt .btn.alt{color:#f2ecdd;border-color:rgba(255,255,255,.3);background:transparent}
