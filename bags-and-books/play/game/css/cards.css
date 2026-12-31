@@ -1,0 +1,37 @@
+/* ---------- cards ---------- */
+.card{position:absolute;left:0;top:0;width:var(--cw);height:calc(var(--cw) * 1.4);border-radius:calc(var(--cw) * .085);box-sizing:border-box;
+  background:linear-gradient(180deg,var(--card-hi,#fffdf8),var(--card));border:1px solid var(--card-edge);
+  box-shadow:0 1px 1px rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.35);color:var(--card-black);font-family:var(--f-display);overflow:hidden}
+.card.red{color:var(--card-red)}
+.card .idx{position:absolute;top:3.5%;left:5%;width:20%;display:flex;flex-direction:column;align-items:center;line-height:.86;font-weight:700;font-size:calc(var(--cw) * .25);letter-spacing:-.04em}
+.card .idx span{font-size:.82em;margin-top:1px}
+.card .idx.b{top:auto;left:auto;bottom:3.5%;right:5%;transform:rotate(180deg)}
+.card .pp{position:absolute;font-size:calc(var(--cw) * .2);line-height:1;transform:translate(-50%,-50%);font-family:var(--f-ui)}
+.card .pp.f{transform:translate(-50%,-50%) rotate(180deg)}
+.card .ace{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--cw) * .5);line-height:1;font-family:var(--f-ui)}
+.card .ace.big{font-size:calc(var(--cw) * .72)}
+.card .face{position:absolute;inset:15% 20%;border:1.5px solid currentColor;border-radius:3px;display:grid;place-items:center;
+  background:repeating-linear-gradient(45deg, rgba(0,0,0,.035) 0 3px, transparent 3px 6px)}
+.card .face em{font-style:italic;font-weight:600;font-size:calc(var(--cw) * .42);line-height:1}
+.card .face s{text-decoration:none;position:absolute;font-family:var(--f-ui);font-size:calc(var(--cw) * .16);top:6%;right:9%}
+.card .face s+s{top:auto;right:auto;bottom:6%;left:9%;transform:rotate(180deg)}
+.card.joker .jk{position:absolute;inset:0;display:grid;place-items:center}
+.card.joker .jk div{writing-mode:vertical-rl;font-weight:700;letter-spacing:.12em;font-size:calc(var(--cw) * .17)}
+.card.joker .star{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--cw) * .5);opacity:.18;font-family:var(--f-ui)}
+.card.back{background:
+  radial-gradient(circle at 50% 50%, transparent 0 18%, rgba(0,0,0,.0) 18%),
+  repeating-linear-gradient(45deg, var(--back-a) 0 4px, var(--back-b) 4px 8px),
+  repeating-linear-gradient(-45deg, rgba(0,0,0,.18) 0 4px, transparent 4px 8px);
+  background-blend-mode:normal, normal, multiply;
+  box-shadow:inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--brass), 0 3px 8px rgba(0,0,0,.35)}
+
+/* hand */
+#hand{position:relative;z-index:5;--cw:68px;margin-top:4px}
+#hand .card{transition:transform .18s ease, filter .2s;cursor:pointer}
+#hand .card.up{transform:translateY(-16px)}
+#hand .card.dim{filter:brightness(.62) saturate(.7)}
+#hand .card.playable:not(.up){transform:translateY(-4px)}
+#hand .card.deal{animation:dealin .38s cubic-bezier(.2,.8,.25,1) both}
+@keyframes dealin{from{opacity:0;transform:translateY(-120px) rotate(-8deg) scale(.7)}to{opacity:1;transform:none}}
+.tc{--cw:var(--tcw);z-index:6;will-change:transform}
+
